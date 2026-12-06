@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Instalasi Listrik Gedung</title>
+<meta name="description" content="Hitung beban listrik gedung, MCB, ukuran kabel, panjang kabel ideal dan proteksi (RCD, SPD, Isc, pembumian) berdasarkan PUIL 2011 / IEC 60364.">
+<style>
+:root{
+  --bg:#f4f6f9;--card:#fff;--ink:#16202e;--mute:#5b6779;--line:#dde3ec;
+  --acc:#0b5fff;--acc-ink:#fff;--ok:#0a7d3c;--okbg:#e5f6ec;--warn:#9a6200;--warnbg:#fff3d6;--bad:#b3261e;--badbg:#fde7e5;--sel:#e8f0ff;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e141c;--card:#161e2a;--ink:#e6ecf5;--mute:#9aa7ba;--line:#273244;
+  --acc:#5b94ff;--acc-ink:#0b1220;--ok:#5dd28b;--okbg:#10301f;--warn:#f2b84b;--warnbg:#33260a;--bad:#ff8a80;--badbg:#3a1613;--sel:#1b2c4d;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--acc);color:var(--acc-ink);padding:14px 16px}
+header h1{margin:0;font-size:18px}
+header p{margin:2px 0 0;font-size:12.5px;opacity:.9}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);padding:6px 8px}
+nav button{flex:1 0 auto;border:0;background:none;color:var(--mute);padding:9px 12px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--sel);color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0;max-width:980px;margin:0 auto}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:12.5px;color:var(--mute)}
+.chip b{color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.card h2{margin:0 0 10px;font-size:16px}
+.card h3{margin:14px 0 6px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
+input,select{width:100%;margin-top:3px;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
+button.btn{border:0;background:var(--acc);color:var(--acc-ink);padding:9px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+button.btn.sec{background:var(--sel);color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}
+.row>*{flex:0 0 auto}.row select{width:auto;min-width:220px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-size:12px}
+td input,td select{margin:0;padding:6px}
+table.loads{min-width:700px}
+table.loads td:nth-child(1) input{min-width:150px}
+table.loads input[type=number]{width:78px}
+.t1p .ph{display:none}
+td.num,th.num{text-align:right}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--mute)}
+.kv span:last-child{font-weight:600;text-align:right}
+.big{font-size:22px;font-weight:700;color:var(--acc)}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}
+.note{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+.alert{border-radius:8px;padding:9px 11px;margin:8px 0;font-size:13.5px}
+.alert.warn{background:var(--warnbg);color:var(--warn)}
+.alert.bad{background:var(--badbg);color:var(--bad)}
+.alert.ok{background:var(--okbg);color:var(--ok)}
+tr.sel td{background:var(--sel);font-weight:600}
+tr.dim td{color:var(--mute)}
+.pcard{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:8px 0}
+.pcard h3{margin:0 0 4px}
+.pcard .v{font-weight:700;color:var(--acc)}
+footer{max-width:980px;margin:0 auto;padding:0 12px 40px;font-size:12px;color:var(--mute)}
+@media print{
+  nav,.row,.chips,header p,button,footer .noprint{display:none!important}
+  .tab{display:block!important}
+  body{background:#fff;color:#000}
+  .card{break-inside:avoid;border-color:#bbb}
+  input,select{border:0;background:none;appearance:none;-webkit-appearance:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Kalkulator Instalasi Listrik Gedung</h1>
+  <p>Beban • MCB • Kabel • Panjang kabel ideal • Proteksi — acuan PUIL 2011 (SNI 0225) &amp; IEC 60364</p>
+</header>
+<nav id="tabs">
+  <button data-tab="t1" class="on">1 · Beban</button>
+  <button data-tab="t2">2 · MCB</button>
+  <button data-tab="t3">3 · Kabel</button>
+  <button data-tab="t4">4 · Panjang</button>
+  <button data-tab="t5">5 · Proteksi</button>
+</nav>
+<div class="chips" id="chips"></div>
+
+<main>
+<!-- ============ TAB 1 ============ -->
+<section class="tab on" id="t1">
+  <div class="card">
+    <h2>Sistem &amp; Tegangan</h2>
+    <div class="grid">
+      <label>Sistem
+        <select data-k="sys"><option value="1p">1 Fasa (fasa + netral)</option><option value="3p">3 Fasa (3P + N)</option></select>
+      </label>
+      <label id="lblV1">Tegangan fasa–netral (V)<input type="number" data-k="V1" data-num min="100" step="1"></label>
+      <label id="lblV3">Tegangan fasa–fasa (V)<input type="number" data-k="V3" data-num min="200" step="1"></label>
+      <label>Cadangan / perluasan beban (%)<input type="number" data-k="cad" data-num min="0" max="100" step="5"></label>
+    </div>
+    <p class="note">Nominal PLN: 220 V (1 fasa) dan 380 V (3 fasa). Cadangan 20–25% lazim untuk perluasan di masa depan.</p>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Beban</h2>
+    <div class="scroll">
+      <table class="loads" id="loadTable">
+        <thead><tr><th>Nama beban</th><th>Daya (W)</th><th>Jumlah</th><th>cos φ</th><th>Faktor kebutuhan (%)</th><th class="ph">Fasa</th><th class="num">kVA</th><th></th></tr></thead>
+        <tbody id="loadBody"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <label style="min-width:230px">Tambah dari contoh
+        <select id="preset"></select>
+      </label>
+      <button class="btn" id="addPreset">+ Tambah</button>
+      <button class="btn sec" id="addBlank">+ Baris kosong</button>
+    </div>
+    <p class="note">Daya = daya listrik yang ditarik (input), bukan daya poros motor. Faktor kebutuhan = persentase beban yang menyala bersamaan. Pada sistem 3 fasa, bagi beban 1 fasa merata ke R/S/T agar seimbang.</p>
+  </div>
+
+  <div class="card"><h2>Hasil Perhitungan Beban</h2><div id="r1"></div></div>
+</section>
+
+<!-- ============ TAB 2 ============ -->
+<section class="tab" id="t2">
+  <div class="card">
+    <h2>Parameter MCB</h2>
+    <div class="grid">
+      <label>Karakteristik beban (kurva trip)
+        <select data-k="curve">
+          <option value="B">B – penerangan / resistif</option>
+          <option value="C">C – umum (stop kontak, AC, campuran)</option>
+          <option value="D">D – motor / trafo (arus start tinggi)</option>
+        </select>
+      </label>
+      <label>Rating MCB
+        <select data-k="mcbOvr" id="mcbOvr"></select>
+      </label>
+      <label>Arus hubung singkat di panel, Isc (kA)<input type="number" data-k="isc" data-num min="0.5" step="0.5"></label>
+    </div>
+    <h3>Bantu hitung Isc dari trafo (opsional)</h3>
+    <div class="grid">
+      <label>Kapasitas trafo (kVA)<input type="number" data-k="trKva" data-num min="25" step="25"></label>
+      <label>Impedansi trafo %Z<input type="number" data-k="trZ" data-num min="1" step="0.5"></label>
+    </div>
+    <div class="row"><button class="btn sec" id="calcIsc">Hitung Isc → isi otomatis</button></div>
+    <p class="note">Isc trafo = kVA ÷ (√3 · 400 V · %Z). Itu nilai di terminal trafo (konservatif); makin jauh dari trafo, Isc makin kecil. Untuk pelanggan PLN rumah/ruko, minta data Isc ke PLN; 6 kA umum dipakai.</p>
+  </div>
+  <div class="card"><h2>Hasil Pemilihan MCB</h2><div id="r2"></div></div>
+</section>
+
+<!-- ============ TAB 3 ============ -->
+<section class="tab" id="t3">
+  <div class="card">
+    <h2>Parameter Kabel</h2>
+    <div class="grid">
+      <label>Bahan penghantar
+        <select data-k="mat"><option value="Cu">Tembaga (Cu)</option><option value="Al">Aluminium (Al, min. 16 mm²)</option></select>
+      </label>
+      <label>Cara pemasangan
+        <select data-k="method">
+          <option value="B2">Dalam pipa/konduit di dinding/plafon</option>
+          <option value="C">Menempel dinding / diklem langsung</option>
+          <option value="E">Rak kabel berlubang (cable tray)</option>
+          <option value="D">Tanam langsung / dalam duct tanah</option>
+        </select>
+      </label>
+      <label>Suhu sekitar (°C) <input type="number" data-k="Ta" data-num min="10" max="60" step="1"></label>
+      <label>Jumlah sirkuit sejalur (grouping)<input type="number" data-k="groups" data-num min="1" max="30" step="1"></label>
+      <label>Panjang kabel (m)<input type="number" data-k="len" data-num min="1" step="1"></label>
+      <label>Drop tegangan maks. (%)<input type="number" data-k="vdmax" data-num min="0.5" max="10" step="0.5"></label>
+      <label>Sistem pembumian
+        <select data-k="earth"><option value="TN">TN-S / TN-C-S (trafo sendiri)</option><option value="TT">TT (umum sambungan PLN)</option></select>
+      </label>
+      <label>Waktu pemutusan gangguan (dtk, kosong = otomatis)<input type="number" data-k="tOvr" min="0.005" step="0.005" placeholder="otomatis"></label>
+    </div>
+    <p class="note">Suhu sekitar acuan: 30 °C (udara) atau 20 °C (tanah). Drop tegangan total instalasi umumnya ≤ 5% (mis. 2% penyulang + 3% cabang).</p>
+  </div>
+  <div class="card"><h2>Hasil Pemilihan Kabel</h2><div id="r3"></div></div>
+</section>
+
+<!-- ============ TAB 4 ============ -->
+<section class="tab" id="t4">
+  <div class="card">
+    <h2>Panjang Kabel Ideal</h2>
+    <div class="grid">
+      <label>Ukuran kabel yang dicek
+        <select data-k="sizeMode" id="sizeMode"></select>
+      </label>
+      <label>Panjang kabel rencana (m)<input type="number" data-k="len" data-num min="1" step="1"></label>
+      <label>Drop tegangan maks. (%)<input type="number" data-k="vdmax" data-num min="0.5" max="10" step="0.5"></label>
+    </div>
+    <p class="note">Panjang ideal = yang terpendek dari (a) batas drop tegangan dan (b) batas agar MCB tetap trip cepat saat hubung singkat ujung kabel (loop gangguan, faktor 0,8). Parameter lain mengikuti Tab 3.</p>
+  </div>
+  <div class="card"><h2>Hasil</h2><div id="r4"></div></div>
+</section>
+
+<!-- ============ TAB 5 ============ -->
+<section class="tab" id="t5">
+  <div class="card">
+    <h2>Parameter Proteksi</h2>
+    <div class="grid">
+      <label>Penangkal petir eksternal (Franklin/ESE/Faraday)?
+        <select data-k="lps"><option value="no">Tidak ada</option><option value="yes">Ada</option></select>
+      </label>
+      <label>Jenis area / beban sensitif
+        <select data-k="area"><option value="general">Umum (kantor, hunian, ruko)</option><option value="wet">Ada area basah / kamar mandi / outdoor</option><option value="it">Banyak peralatan elektronik / IT sensitif</option></select>
+      </label>
+    </div>
+  </div>
+  <div class="card"><h2>Rekomendasi Proteksi</h2><div id="r5"></div></div>
+  <div class="card">
+    <div class="row noprint">
+      <button class="btn" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+      <button class="btn sec" id="resetBtn">Reset semua data</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><b>Penting:</b> alat bantu perencanaan awal. Tabel KHA mengacu pada IEC 60364-5-52 (Cu, isolasi PVC 70 °C) dan nilainya mendekati PUIL 2011; kabel &gt; 150 mm² pada metode B2 diperkirakan secara konservatif. Hasil wajib diverifikasi oleh perencana/instalatur bersertifikat (SKTTK/SLO) serta mengikuti ketentuan PLN dan spesifikasi pabrikan peralatan.</p>
+  <p>Rumus: I = S/V (1Φ), I = S/(√3·V) (3Φ) • ΔV = k·I·L·(R·cosφ + X·sinφ) • Lmaks gangguan = 0,8·U₀ / (Ia · Zloop/m).</p>
+</footer>
+
+<script>
+/* ===================== DATA ===================== */
+const STD_MCB=[1,2,4,6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,320,400,500,630,800,1000,1250,1600,2000,2500,3200,4000];
+const SIZES=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
+const ICU_MCB=[3,4.5,6,10], ICU_MCCB=[10,16,25,36,50,70,100];
+const RCD_STD=[25,40,63,80,100,125];
+// KHA Cu PVC [2 konduktor berbeban, 3 konduktor berbeban] (A) – IEC 60364-5-52
+const KHA={
+ B2:[[16.5,15],[23,20],[30,27],[38,34],[52,46],[69,62],[90,80],[111,99],[133,118],[168,149],[201,179],[232,206],[258,225],[294,255],[344,297],[394,339]],
+ C :[[19.5,17.5],[27,24],[36,32],[46,41],[63,57],[85,76],[112,96],[138,119],[168,144],[213,184],[258,223],[299,259],[344,299],[392,341],[461,403],[530,464]],
+ E :[[22,18.5],[30,25],[40,34],[51,43],[70,60],[94,80],[119,101],[148,126],[180,153],[232,196],[282,238],[328,276],[379,319],[434,364],[514,430],[593,497]],
+ D :[[22,18],[29,24],[38,31],[47,39],[63,52],[81,67],[104,86],[125,103],[148,122],[183,151],[216,179],[246,203],[278,230],[312,258],[361,297],[408,336]]
+};
+const GROUP=[[1,1],[2,.8],[3,.7],[4,.65],[5,.6],[6,.57],[7,.54],[8,.52],[9,.5],[12,.45],[16,.41],[20,.38]];
+const PLN1=[450,900,1300,2200,3500,4400,5500,6600,7700,10600,11000,13200,16500,23000,33000];
+const PLN3=[6600,7700,10600,11000,13200,16500,23000,33000,41500,53000,66000,82500,105000,131000,147000,164000,197000];
+const PRESETS=[
+ {n:'Lampu LED 12 W',w:12,pf:.9,df:100},
+ {n:'Lampu LED panel / downlight 18 W',w:18,pf:.9,df:100},
+ {n:'Lampu TL/LED tube 2×18 W',w:40,pf:.9,df:100},
+ {n:'Stop kontak umum (±200 W/titik)',w:200,pf:.85,df:50},
+ {n:'Komputer / meja kerja',w:300,pf:.9,df:80},
+ {n:'AC split 1 PK',w:800,pf:.85,df:80},
+ {n:'AC split 2 PK',w:1700,pf:.85,df:80},
+ {n:'Pompa air 1 HP (daya input)',w:1000,pf:.8,df:100},
+ {n:'Water heater 1200 W',w:1200,pf:1,df:60},
+ {n:'Kulkas / dispenser',w:200,pf:.8,df:100},
+ {n:'Lift 11 kW (daya input)',w:11000,pf:.8,df:60},
+ {n:'Chiller / AC sentral 20 kW',w:20000,pf:.85,df:90}
+];
+
+/* ===================== STATE ===================== */
+const KEY='kalkulator-listrik-v1';
+const DEF={
+ sys:'3p',V1:220,V3:380,cad:20,curve:'C',mcbOvr:'auto',isc:6,trKva:630,trZ:4,
+ mat:'Cu',method:'B2',Ta:30,groups:1,len:30,vdmax:5,earth:'TN',tOvr:'',
+ sizeMode:'auto',lps:'no',area:'general',
+ loads:[
+  {n:'Lampu LED 12 W',w:12,q:40,pf:.9,df:100,ph:'3P'},
+  {n:'Stop kontak umum (±200 W/titik)',w:200,q:30,pf:.85,df:50,ph:'3P'},
+  {n:'AC split 1 PK',w:800,q:6,pf:.85,df:80,ph:'3P'},
+  {n:'Pompa air 1 HP (daya input)',w:1000,q:1,pf:.8,df:100,ph:'3P'}
+ ]
+};
+let state=JSON.parse(JSON.stringify(DEF));
+try{const s=localStorage.getItem(KEY);if(s)state=Object.assign({},DEF,JSON.parse(s));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+/* ===================== HELPERS ===================== */
+const fmt=(n,d=1)=>(typeof n==='number'&&isFinite(n))?n.toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:d}):'–';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function grpFactor(n){let f=1;for(const [k,v] of GROUP){if(n>=k)f=v;}return f;}
+function peSize(S){if(S<=16)return S;if(S<=35)return 16;const h=S/2;return SIZES.find(x=>x>=h)||h;}
+const nextStd=(arr,x)=>arr.find(v=>v>=x-1e-9);
+
+/* ===================== PERHITUNGAN ===================== */
+function calc(s){
+ const three=s.sys==='3p', SQ3=Math.sqrt(3);
+ const Vll=three?(+s.V3||380):(+s.V1||220);
+ const Vph=three?Vll/SQ3:Vll;
+ let sumW=0,sumP=0,sumS=0; const ph={R:0,S:0,T:0};
+ const rows=s.loads.map(l=>{
+  const w=+l.w||0,q=+l.q||0,pf=Math.min(1,Math.max(.1,+l.pf||.85)),df=Math.max(0,+l.df||0);
+  const P=w*q,Pd=P*df/100,Sd=Pd/pf;
+  sumW+=P;sumP+=Pd;sumS+=Sd;
+  if(!three)ph.R+=Sd;
+  else if(l.ph==='R'||l.ph==='S'||l.ph==='T')ph[l.ph]+=Sd;
+  else{ph.R+=Sd/3;ph.S+=Sd/3;ph.T+=Sd/3;}
+  return {P,Pd,Sd};
+ });
+ const phases=three?[ph.R,ph.S,ph.T]:[ph.R];
+ const Iph=phases.map(v=>v/Vph);
+ const Imax=Math.max(0,...Iph), Iavg=Iph.reduce((a,b)=>a+b,0)/Iph.length;
+ const unb=three&&Iavg>0?(Imax-Iavg)/Iavg*100:0;
+ const cad=Math.max(0,+s.cad||0);
+ const Ib=Imax*(1+cad/100);
+ const pfAvg=sumS>0?sumP/sumS:.85;
+ const sinAvg=Math.sqrt(1-pfAvg*pfAvg);
+ const Sreq=(three?3:1)*Vph*Ib;
+ const plnList=three?PLN3:PLN1;
+ const pln=nextStd(plnList,Sreq)||null;
+
+ // ---- MCB
+ const isc=+s.isc||6;
+ let In=nextStd(STD_MCB,Ib), InAuto=In;
+ let ovrWarn=false;
+ if(s.mcbOvr!=='auto'){In=+s.mcbOvr; if(In<Ib)ovrWarn=true;}
+ let dev='MCB';
+ if(In>125||isc>10)dev='MCCB';
+ if(In>1600)dev='ACB';
+ let icu=null;
+ if(dev==='MCB')icu=nextStd(ICU_MCB,isc);
+ else if(dev==='MCCB')icu=nextStd(ICU_MCCB,isc);
+ const curveK=dev==='MCB'?({B:5,C:10,D:20}[s.curve]||10):10;
+ const Ia=In?In*curveK:0;
+ const idxStd=In?STD_MCB.indexOf(In):-1;
+ const prevIn=idxStd>0?STD_MCB[idxStd-1]:null, nextIn=idxStd>=0&&idxStd<STD_MCB.length-1?STD_MCB[idxStd+1]:null;
+
+ // ---- Kabel
+ const idx=three?1:0, al=s.mat==='Al';
+ const alF=al?.78:1, rho=al?.036:.0225, rho20=al?.0300:.0185, kmat=al?76:115;
+ const tref=s.method==='D'?20:30, Ta=+s.Ta||30;
+ const kt=Ta>=70?0:Math.sqrt((70-Ta)/(70-tref));
+ const kg=grpFactor(+s.groups||1);
+ const kV=three?SQ3:2, X=.00008, L=Math.max(1,+s.len||1), vdmax=+s.vdmax||5;
+ const tab=KHA[s.method]||KHA.B2;
+ const table=SIZES.map((S,i)=>{
+  const kha=tab[i][idx]*alF, iz=kha*kt*kg;
+  const R=rho/S, z=R*pfAvg+X*sinAvg;
+  const vd=kV*Ib*L*z, vdPct=vd/Vll*100;
+  const okMin=al?S>=16:true;
+  const okI=In?iz>=In:false;
+  const okV=vdPct<=vdmax;
+  const pe=peSize(S);
+  const zloop=rho/S+.0225/pe;
+  const Lvd=Ib>0&&z>0?(vdmax/100*Vll)/(kV*Ib*z):Infinity;
+  const Lf=(s.earth==='TT'||!Ia)?null:.8*Vph/(Ia*zloop);
+  return {S,kha,iz,vd,vdPct,okMin,okI,okV,ok:okMin&&okI&&okV,pe,Lvd,Lf,
+          Lideal:Math.min(Lvd,Lf==null?Infinity:Lf)};
+ });
+ const selIdx=table.findIndex(r=>r.ok);
+ const sel=selIdx>=0?table[selIdx]:null;
+ // ukuran untuk tab 4
+ let c4=sel;
+ if(s.sizeMode!=='auto'){const f=table.find(r=>String(r.S)===String(s.sizeMode));if(f)c4=f;}
+ if(!c4)c4=table[table.length-1];
+
+ // hubung singkat di ujung kabel (ukuran terpilih)
+ let thermal=null;
+ if(sel||c4){
+  const c=sel||c4, S=c.S;
+  const Xs=(three?Vph:Vph)/(isc*1000);
+  const m=three?1:2;
+  const Rc=rho20*L/S*m, Xc=X*L*m;
+  const IkEnd=Vph/Math.sqrt(Rc*Rc+(Xs+Xc)*(Xs+Xc));
+  const tAuto=dev==='MCB'?.02:dev==='MCCB'?.05:.1;
+  const t=+s.tOvr>0?+s.tOvr:tAuto;
+  const Smin=IkEnd*Math.sqrt(t)/kmat;
+  thermal={IkEnd,t,Smin,S,ok:S>=Smin};
+ }
+ const pe=sel?sel.pe:null;
+ return {three,Vll,Vph,rows,sumW,sumP,sumS,Iph,Imax,Iavg,unb,cad,Ib,pfAvg,Sreq,pln,
+  isc,In,InAuto,ovrWarn,dev,icu,curveK,Ia,prevIn,nextIn,
+  kt,kg,table,sel,c4,thermal,pe,L,vdmax,al,tref,Ta};
+}
+
+/* ===================== RENDER ===================== */
+const $=id=>document.getElementById(id);
+const kv=(a,b,cls='')=>`<div class="kv"><span>${a}</span><span class="${cls}">${b}</span></div>`;
+const alertBox=(t,c)=>`<div class="alert ${c}">${t}</div>`;
+const badge=(t,c)=>`<span class="badge b-${c}">${t}</span>`;
+
+function cableName(r,s){
+ if(!r.sel)return null;
+ const S=r.sel.S,Sx=fmt(S,1);
+ const armored=s.method==='D';
+ let type;
+ if(r.al)type=armored?'NAYFGbY':'NAYY';
+ else type=armored?'NYFGbY':(S<=16&&(s.method==='B2'||s.method==='C')?'NYM':'NYY');
+ const cores=r.three?5:3;
+ const pe=r.sel.pe;
+ let txt=`${type} ${cores}×${Sx} mm²`;
+ const detail=r.three?`3 fasa + N + PE`:`fasa + N + PE`;
+ const peNote=pe<S?` (PE boleh ${fmt(pe,1)} mm² bila kabel terpisah)`:'';
+ return {txt,detail,peNote};
+}
+
+function renderAll(){
+ const s=state, r=calc(s), three=r.three;
+ // visibilitas
+ $('loadTable').classList.toggle('t1p',!three);
+ $('lblV1').style.display=three?'none':'';
+ $('lblV3').style.display=three?'':'none';
+
+ // baris kVA
+ r.rows.forEach((x,i)=>{const el=$('ld'+i);if(el)el.textContent=fmt(x.Sd/1000,2);});
+
+ /* ---- Tab 1 ---- */
+ let h='';
+ h+=kv('Total daya terpasang',fmt(r.sumW/1000,2)+' kW');
+ h+=kv('Beban setelah faktor kebutuhan',fmt(r.sumP/1000,2)+' kW');
+ h+=kv('Daya semu (kVA)',fmt(r.sumS/1000,2)+' kVA');
+ h+=kv('cos φ rata-rata',fmt(r.pfAvg,2));
+ if(three){
+  h+=kv('Arus fasa R / S / T',r.Iph.map(v=>fmt(v,1)).join(' / ')+' A');
+  h+=kv('Ketidakseimbangan fasa',fmt(r.unb,1)+' %',r.unb>15?'warn':'ok');
+ }else h+=kv('Arus beban',fmt(r.Imax,1)+' A');
+ h+=kv(`Arus rancangan Ib (+${fmt(r.cad,0)}% cadangan)`,`<span class="big">${fmt(r.Ib,1)} A</span>`);
+ h+=kv('Daya tersambung PLN disarankan',r.pln?fmt(r.pln,0)+' VA':'> 197 kVA (perlu trafo sendiri / TM)');
+ if(three&&r.unb>15)h+=alertBox('Beban antar fasa tidak seimbang (&gt;15%). Pindahkan sebagian beban 1 fasa ke fasa yang lebih ringan agar arus netral kecil dan kabel/MCB tidak boros.','warn');
+ if(!s.loads.length)h+=alertBox('Belum ada beban. Tambahkan minimal satu baris beban.','warn');
+ $('r1').innerHTML=h;
+
+ /* ---- Tab 2 ---- */
+ const sel2=$('mcbOvr');
+ if(sel2.options.length!==STD_MCB.length+1){
+  sel2.innerHTML='<option value="auto">Otomatis (terkecil ≥ Ib)</option>'+STD_MCB.map(v=>`<option value="${v}">${v} A</option>`).join('');
+ }
+ sel2.value=s.mcbOvr;
+ h='';
+ if(!r.In)h+=alertBox('Ib melebihi 4000 A — di luar jangkauan pemutus standar; bagi menjadi beberapa panel/penyulang.','bad');
+ else{
+  h+=kv('Arus rancangan Ib',fmt(r.Ib,1)+' A');
+  h+=kv('Rating pengaman In',`<span class="big">${r.In} A</span>`);
+  h+=kv('Jenis pemutus',r.dev+(r.dev==='MCB'?' (IEC 60898)':r.dev==='MCCB'?' (IEC 60947-2)':' (ACB, pasang di panel utama)'));
+  h+=kv('Jumlah kutub',three?'3P (gunakan 4P bila netral perlu diputus / dengan RCD)':'2P (fasa + netral)');
+  h+=kv('Kurva trip',r.dev==='MCB'?s.curve+' (magnetik '+r.curveK+'×In)':'Thermal-magnetic (asumsi magnetik 10×In)');
+  h+=kv('Arus trip magnetik (Ia)',fmt(r.Ia,0)+' A');
+  h+=kv('Isc di panel',fmt(r.isc,1)+' kA');
+  h+=kv('Kapasitas pemutusan min. (Icu/Icn)',r.icu?`≥ ${r.icu} kA`:'> 100 kA — gunakan ACB / current limiter');
+  h+=kv('Alternatif terdekat',(r.prevIn?r.prevIn+' A (lebih kecil, hanya bila ≥ Ib)':'–')+' | '+(r.nextIn?r.nextIn+' A (lebih besar)':'–'));
+  if(r.ovrWarn)h+=alertBox(`Rating manual ${r.In} A lebih kecil dari Ib (${fmt(r.Ib,1)} A) — MCB akan sering trip.`,'bad');
+  if(r.dev!=='MCB'&&r.In<=125)h+=alertBox(`Isc ${fmt(r.isc,1)} kA melebihi kemampuan MCB rumah tangga (10 kA) — dipilih MCCB.`,'warn');
+  if(s.curve==='D'||r.dev==='MCCB')h+=alertBox('Untuk motor besar, rating pengaman juga harus melewati arus start (cek kurva trip pabrikan, pertimbangkan starter bintang-segitiga/soft-starter/VSD).','warn');
+  if(r.In&&r.In>r.Ib*1.6&&s.mcbOvr==='auto')h+=alertBox('Rating pengaman jauh di atas Ib — kabel harus mampu memikul In, bukan hanya Ib.','warn');
+ }
+ $('r2').innerHTML=h;
+
+ /* ---- Tab 3 ---- */
+ const cn=cableName(r,s);
+ h='';
+ if(!r.In)h=alertBox('Tentukan rating MCB di Tab 2 terlebih dahulu.','bad');
+ else{
+  if(r.sel){
+   h+=kv('Ukuran kabel terpilih',`<span class="big">${fmt(r.sel.S,1)} mm² ${r.al?'Al':'Cu'}</span>`);
+   h+=kv('Rekomendasi jenis',cn.txt);
+   h+=kv('Susunan inti',cn.detail+cn.peNote);
+   h+=kv('KHA tabel × faktor koreksi',`${fmt(r.sel.kha,0)} A × ${fmt(r.kt,2)} (suhu) × ${fmt(r.kg,2)} (grup) = <b>${fmt(r.sel.iz,0)} A</b>`);
+   h+=kv('Syarat: Ib ≤ In ≤ Iz',`${fmt(r.Ib,1)} ≤ ${r.In} ≤ ${fmt(r.sel.iz,0)} A`,'ok');
+   h+=kv(`Drop tegangan pada ${fmt(r.L,0)} m`,`${fmt(r.sel.vd,2)} V (${fmt(r.sel.vdPct,2)} %) — batas ${fmt(r.vdmax,1)} %`,r.sel.okV?'ok':'bad');
+   h+=kv('Penghantar PE (pembumian)',fmt(r.sel.pe,1)+' mm² Cu (PUIL: S ≤16 → S; 16–35 → 16; &gt;35 → S/2)');
+  }else h+=alertBox('Tidak ada ukuran tunggal (≤ 300 mm²) yang memenuhi KHA dan drop tegangan. Gunakan kabel paralel per fasa (mis. 2 × kabel), busduct, atau perpendek jarak / pindahkan panel.','bad');
+  if(r.thermal){
+   const t=r.thermal;
+   h+=`<h3>Cek ketahanan hubung singkat</h3>`;
+   h+=kv('Isc di ujung kabel (perkiraan)',fmt(t.IkEnd/1000,2)+' kA');
+   h+=kv(`S min = Isc·√t / k  (t = ${fmt(t.t,3)} dtk)`,fmt(t.Smin,1)+' mm²',t.ok?'ok':'warn');
+   h+=t.ok?alertBox('Kabel memenuhi syarat ketahanan termal hubung singkat.','ok')
+          :alertBox(`Perhitungan sederhana menunjukkan S min ${fmt(t.Smin,1)} mm² &gt; ${fmt(t.S,1)} mm². Verifikasi dengan nilai let-through I²t pabrikan (MCB current-limiting kelas 3 biasanya jauh lebih kecil dari asumsi ini), atau naikkan ukuran kabel / pasang pengaman pembatas arus.`,'warn');
+  }
+  h+=`<h3>Tabel semua ukuran</h3><div class="scroll"><table><thead><tr><th>mm²</th><th class="num">KHA×koreksi (A)</th><th class="num">Drop (V)</th><th class="num">Drop (%)</th><th>Status</th></tr></thead><tbody>`;
+  h+=r.table.map(x=>{
+   let st;
+   if(!x.okMin)st=badge('di bawah min. Al','bad');
+   else if(!x.okI)st=badge('KHA < In','bad');
+   else if(!x.okV)st=badge('drop &gt; batas','warn');
+   else st=badge('OK','ok');
+   return `<tr class="${r.sel&&x.S===r.sel.S?'sel':(x.ok?'':'dim')}"><td>${fmt(x.S,1)}</td><td class="num">${fmt(x.iz,0)}</td><td class="num">${fmt(x.vd,2)}</td><td class="num">${fmt(x.vdPct,2)}</td><td>${st}</td></tr>`;
+  }).join('');
+  h+=`</tbody></table></div><p class="note">Resistivitas ${r.al?'Al 0,036':'Cu 0,0225'} Ω·mm²/m (suhu kerja), X = 0,08 mΩ/m. ${r.al?'KHA Al ≈ 0,78 × Cu. ':''}Kabel dipilih: terkecil yang memenuhi KHA ≥ In dan drop ≤ batas.</p>`;
+ }
+ $('r3').innerHTML=h;
+
+ /* ---- Tab 4 ---- */
+ const sm=$('sizeMode');
+ const want='<option value="auto">Otomatis (hasil Tab 3)</option>'+SIZES.map(v=>`<option value="${v}">${fmt(v,1)} mm²</option>`).join('');
+ if(sm.dataset.built!=='1'){sm.innerHTML=want;sm.dataset.built='1';}
+ sm.value=String(s.sizeMode);
+ h='';
+ if(!r.In)h=alertBox('Tentukan MCB di Tab 2 terlebih dahulu.','bad');
+ else{
+  const c=r.c4;
+  const L=r.L;
+  const okLen=c.Lideal>=L;
+  h+=kv('Ukuran kabel',`${fmt(c.S,1)} mm² ${r.al?'Al':'Cu'}${s.sizeMode==='auto'&&!r.sel?' (terbesar — tidak ada yang memenuhi)':''}`);
+  h+=kv('Arus beban Ib / MCB In',`${fmt(r.Ib,1)} A / ${r.In} A`);
+  h+=kv('Panjang maks. (drop tegangan)',fmt(c.Lvd,0)+' m');
+  h+=kv('Panjang maks. (MCB trip saat gangguan)',s.earth==='TT'?'tidak berlaku (sistem TT — proteksi gangguan mengandalkan RCD)':fmt(c.Lf,0)+' m');
+  h+=kv('Panjang kabel ideal (maksimum)',`<span class="big">${isFinite(c.Lideal)?fmt(c.Lideal,0)+' m':'–'}</span>`);
+  h+=kv('Panjang rencana',fmt(L,0)+' m  '+(okLen?badge('AMAN','ok'):badge('TERLALU PANJANG','bad')));
+  h+=kv('Drop tegangan pada panjang rencana',`${fmt(c.vd,2)} V (${fmt(c.vdPct,2)} %)`,c.okV?'ok':'bad');
+  if(!okLen)h+=alertBox(`Panjang rencana melebihi batas ${fmt(c.Lideal,0)} m untuk kabel ini. Naikkan ukuran kabel, perpendek rute, atau pindahkan panel lebih dekat ke beban.`,'bad');
+  if(s.earth==='TN'&&c.Lf!=null&&c.Lf<c.Lvd)h+=alertBox('Batas ditentukan oleh syarat proteksi gangguan (impedansi loop), bukan drop tegangan. Memperbesar kabel PE/fasa atau memakai kurva B memperpanjang jarak aman.','warn');
+  h+=`<h3>Panjang maksimum tiap ukuran (pada Ib = ${fmt(r.Ib,1)} A, MCB ${r.In} A)</h3><div class="scroll"><table><thead><tr><th>mm²</th><th class="num">Drop (m)</th><th class="num">Gangguan (m)</th><th class="num">Ideal (m)</th><th>KHA ≥ In?</th></tr></thead><tbody>`;
+  h+=r.table.map(x=>`<tr class="${x.S===c.S?'sel':(x.okI&&x.okMin?'':'dim')}"><td>${fmt(x.S,1)}</td><td class="num">${isFinite(x.Lvd)?fmt(x.Lvd,0):'–'}</td><td class="num">${x.Lf==null?'–':fmt(x.Lf,0)}</td><td class="num"><b>${isFinite(x.Lideal)?fmt(x.Lideal,0):'–'}</b></td><td>${x.okMin&&x.okI?badge('ya','ok'):badge('tidak','bad')}</td></tr>`).join('');
+  h+=`</tbody></table></div><p class="note">Lmaks drop = (ΔV% · V) / (k·Ib·(R·cosφ + X·sinφ)). Lmaks gangguan = 0,8·U₀ / (Ia · (ρ/S + ρ/S<sub>PE</sub>)), dengan Ia = arus trip magnetik MCB. Berlaku untuk satu rute kabel tunggal dari panel sampai beban.</p>`;
+ }
+ $('r4').innerHTML=h;
+
+ /* ---- Tab 5 ---- */
+ h='';
+ if(!r.In)h=alertBox('Tentukan MCB di Tab 2 terlebih dahulu.','bad');
+ else{
+  // 1 pengaman utama
+  h+=`<div class="pcard"><h3>1 · Pemutus sirkuit utama</h3>
+   <div><span class="v">${r.dev} ${three?'3P/4P':'2P'} ${r.In} A</span>${r.dev==='MCB'?', kurva '+s.curve:''}, kapasitas pemutusan ≥ <span class="v">${r.icu?r.icu+' kA':'> 100 kA'}</span> (Isc ${fmt(r.isc,1)} kA).</div>
+   <p class="note">Pasang pengaman cabang satu tingkat lebih kecil dan cek tabel selektivitas/back-up pabrikan agar gangguan di cabang tidak mematikan seluruh gedung.</p></div>`;
+  // 2 RCD
+  const rcdRating=nextStd(RCD_STD,r.In);
+  const wet=s.area==='wet', it=s.area==='it';
+  h+=`<div class="pcard"><h3>2 · Proteksi arus sisa (RCD / ELCB)</h3>`;
+  h+=`<div>Sirkuit akhir (stop kontak ≤ 20 A, area basah): <span class="v">RCD ${three?'4P':'2P'} 30 mA, tipe ${it?'A (atau B untuk inverter/VSD)':'A'}</span>.</div>`;
+  h+=`<div>Induk / penyulang: ${rcdRating?`<span class="v">RCD ${three?'4P':'2P'} ${rcdRating} A, 300 mA tipe S (selektif)</span> — proteksi kebakaran.`:`<span class="v">RCM/relay arus sisa + trafo ZCT, 300 mA</span> (rating &gt; 125 A).`}</div>`;
+  h+=`<p class="note">${wet?'Area basah/outdoor: wajib 30 mA. ':''}Rating RCD ≥ rating MCB di hulunya. Uji tombol TEST tiap bulan.</p></div>`;
+  // 3 SPD
+  const lps=s.lps==='yes';
+  h+=`<div class="pcard"><h3>3 · Proteksi surja petir (SPD)</h3>
+   <div><span class="v">${lps?'SPD Tipe 1+2 (Iimp ≥ 12,5 kA / kutub)':'SPD Tipe 2 (In ≥ 20 kA, Imax ≥ 40 kA)'}</span> di panel utama, Uc ≥ 275 V, Up ≤ 1,5 kV, ${three?'konfigurasi 3P+N':'1P+N'}.</div>
+   <div>Pengaman cadangan SPD: MCB ${r.In<=32?'≤ In utama':'32–63 A kurva C'} (atau sesuai datasheet). ${it?'Tambahkan SPD Tipe 3 di dekat peralatan IT/sensitif.':''}</div>
+   <p class="note">Indonesia memiliki hari guruh tinggi; SPD sangat dianjurkan terutama bila suplai saluran udara atau ada penangkal petir.</p></div>`;
+  // 4 pembumian
+  const pe=r.pe, bond=pe?Math.max(6,Math.min(25,SIZES.find(x=>x>=pe/2)||6)):6;
+  h+=`<div class="pcard"><h3>4 · Pembumian &amp; penghantar PE</h3>
+   <div>PE kabel utama: <span class="v">${pe?fmt(pe,1)+' mm² Cu':'sesuai kabel terpilih'}</span>. Penghantar penyama potensial utama ≥ <span class="v">${fmt(bond,0)} mm² Cu</span>.</div>
+   <div>Sistem pembumian: <b>${s.earth==='TT'?'TT':'TN-S / TN-C-S'}</b> — ${s.earth==='TT'?`syarat R<sub>A</sub> × IΔn ≤ 50 V → R<sub>A</sub> ≤ ${fmt(50/0.03,0)} Ω untuk RCD 30 mA`:'proteksi gangguan dengan MCB (lihat batas panjang Tab 4) + RCD'}.</div>
+   <p class="note">Praktik umum PUIL: tahanan pembumian ≤ 5 Ω; ≤ 1–3 Ω bila ada peralatan sensitif. Ukur dengan earth-tester setelah pemasangan.</p></div>`;
+  // 5 hubung singkat kabel
+  if(r.thermal){
+   const t=r.thermal;
+   h+=`<div class="pcard"><h3>5 · Koordinasi kabel – pengaman</h3>
+   <div>Ib ${fmt(r.Ib,1)} A ≤ In ${r.In} A ≤ Iz ${r.sel?fmt(r.sel.iz,0):'–'} A ${r.sel?badge('OK','ok'):badge('cek kabel','bad')}</div>
+   <div>Hubung singkat ujung kabel ≈ ${fmt(t.IkEnd/1000,2)} kA; S min ${fmt(t.Smin,1)} mm² ${t.ok?badge('OK','ok'):badge('verifikasi I²t','warn')}</div>
+   <div>Drop tegangan ${r.sel?fmt(r.sel.vdPct,2)+' %':'–'} (batas ${fmt(r.vdmax,1)} %)</div></div>`;
+  }
+  // 6 tambahan
+  h+=`<div class="pcard"><h3>6 · Proteksi tambahan</h3><ul style="margin:4px 0 0 18px;padding:0">
+   ${three?'<li>Relay urutan/kehilangan fasa (phase failure relay) untuk motor &amp; pompa 3 fasa.</li><li>Proteksi tegangan lebih/kurang (OVR/UVR) bila tegangan PLN sering berfluktuasi.</li>':'<li>Pertimbangkan stabilizer/proteksi tegangan untuk peralatan elektronik.</li>'}
+   <li>Motor: overload thermal relay (TOR) atau MPCB sesuai arus nominal motor.</li>
+   <li>Kapasitor bank / power factor correction bila cos φ &lt; 0,85 (saat ini ${fmt(r.pfAvg,2)}).</li>
+   <li>Label panel, diagram satu garis (SLD) dan terminasi kabel dengan sepatu kabel yang sesuai.</li></ul></div>`;
+ }
+ $('r5').innerHTML=h;
+
+ /* ---- chips ---- */
+ $('chips').innerHTML=[
+  ['Ib',fmt(r.Ib,1)+' A'],
+  ['MCB',r.In?r.In+' A':'–'],
+  ['Kabel',r.sel?fmt(r.sel.S,1)+' mm²':'–'],
+  ['L ideal',r.sel&&isFinite(r.sel.Lideal)?fmt(r.sel.Lideal,0)+' m':'–'],
+  ['PLN',r.pln?fmt(r.pln/1000,1)+' kVA':'–']
+ ].map(([a,b])=>`<span class="chip">${a} <b>${b}</b></span>`).join('');
+}
+
+/* ===================== UI ===================== */
+function renderLoads(){
+ $('loadBody').innerHTML=state.loads.map((l,i)=>`<tr>
+  <td><input data-i="${i}" data-f="n" value="${esc(l.n)}" aria-label="Nama beban"></td>
+  <td><input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" data-f="w" value="${esc(l.w)}"></td>
+  <td><input type="number" inputmode="decimal" min="0" step="1" data-i="${i}" data-f="q" value="${esc(l.q)}"></td>
+  <td><input type="number" inputmode="decimal" min="0.1" max="1" step="0.01" data-i="${i}" data-f="pf" value="${esc(l.pf)}"></td>
+  <td><input type="number" inputmode="decimal" min="0" max="100" step="5" data-i="${i}" data-f="df" value="${esc(l.df)}"></td>
+  <td class="ph"><select data-i="${i}" data-f="ph">${['3P','R','S','T'].map(p=>`<option value="${p}"${l.ph===p?' selected':''}>${p==='3P'?'3 fasa':p}</option>`).join('')}</select></td>
+  <td class="num" id="ld${i}"></td>
+  <td><button class="btn sec" data-del="${i}" aria-label="Hapus">✕</button></td></tr>`).join('');
+}
+function syncInputs(except){
+ document.querySelectorAll('[data-k]').forEach(el=>{
+  if(el===except)return;
+  const v=state[el.dataset.k];
+  if(v!==undefined&&String(el.value)!==String(v))el.value=v;
+ });
+}
+function update(){save();renderAll();}
+
+function init(){
+ // preset
+ $('preset').innerHTML=PRESETS.map((p,i)=>`<option value="${i}">${esc(p.n)} — ${p.w} W</option>`).join('');
+ renderLoads();
+ syncInputs(null);
+ // tabs
+ $('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id===b.dataset.tab));
+  window.scrollTo({top:0,behavior:'smooth'});
+ });
+ // input umum
+ const onK=e=>{
+  const el=e.target.closest('[data-k]');if(!el)return;
+  const k=el.dataset.k;
+  if(el.hasAttribute('data-num')){const v=parseFloat(el.value);if(isNaN(v))return;state[k]=v;}
+  else state[k]=el.value;
+  syncInputs(el);
+  if(k==='sys')renderLoads();
+  update();
+ };
+ document.addEventListener('input',onK);
+ document.addEventListener('change',onK);
+ // tabel beban
+ $('loadBody').addEventListener('input',e=>{
+  const el=e.target;const i=+el.dataset.i,f=el.dataset.f;if(isNaN(i))return;
+  state.loads[i][f]=(f==='n'||f==='ph')?el.value:(parseFloat(el.value)||0);
+  update();
+ });
+ $('loadBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  state.loads.splice(+b.dataset.del,1);renderLoads();update();
+ });
+ $('addPreset').onclick=()=>{
+  const p=PRESETS[+$('preset').value];
+  state.loads.push({n:p.n,w:p.w,q:1,pf:p.pf,df:p.df,ph:'3P'});renderLoads();update();
+ };
+ $('addBlank').onclick=()=>{state.loads.push({n:'Beban baru',w:0,q:1,pf:.85,df:100,ph:'3P'});renderLoads();update();};
+ $('calcIsc').onclick=()=>{
+  const V=+state.V3||380, kva=+state.trKva||0, z=+state.trZ||0;
+  if(kva>0&&z>0){state.isc=Math.round(kva*1000/(Math.sqrt(3)*V*z/100)/100)/10;syncInputs(null);update();}
+ };
+ $('resetBtn').onclick=()=>{if(confirm('Hapus semua data dan kembali ke contoh awal?')){try{localStorage.removeItem(KEY);}catch(e){}location.reload();}};
+ renderAll();
+}
+if(typeof document!=='undefined')init();
+</script>
+</body>
+</html>
